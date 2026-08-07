@@ -1,17 +1,19 @@
 import { Redis } from "@upstash/redis";
 import { NextResponse } from "next/server";
 
-// Simple shared key-value storage backed by Upstash Redis (via Vercel's
-// Redis marketplace integration). Falls back to an in-memory map when
-// Redis env vars aren't set so local `npm run dev` still works.
+// Shared key-value storage via Upstash Redis (Vercel Storage).
+// Supports both UPSTASH_* and KV_* env names that Vercel may inject.
+// Falls back to an in-memory map when Redis isn't configured (local dev).
 // GET  /api/storage?key=roster        -> { key, value }
 // POST /api/storage  { key, value }   -> { ok: true }
 
-const hasRedis =
-  Boolean(process.env.UPSTASH_REDIS_REST_URL) &&
-  Boolean(process.env.UPSTASH_REDIS_REST_TOKEN);
+const redisUrl =
+  process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || "";
+const redisToken =
+  process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || "";
 
-const redis = hasRedis ? Redis.fromEnv() : null;
+const redis =
+  redisUrl && redisToken ? new Redis({ url: redisUrl, token: redisToken }) : null;
 const memory = globalThis.__qcTrackerMemory ?? new Map();
 if (!globalThis.__qcTrackerMemory) globalThis.__qcTrackerMemory = memory;
 
